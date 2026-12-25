@@ -1,0 +1,44 @@
+# 本地配置与凭证
+config*.yaml
+config*.yml
+!config.example.yaml
+.env
+.env.*
+*.pem
+# Only the public Nginx certificate at the repository root is distributed.
+!/fullchain.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+certs/
+*.token
+token.txt
+tokens.txt
+
+# 数据集、预测、评分及打包文件
+FoodieQA/
+data/
+images/
+results*/
+*.json
+*.jsonl
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.bmp
+*.tmp
+
+# Python 和编辑器
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
