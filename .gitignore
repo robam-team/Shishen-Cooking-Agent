@@ -5,8 +5,6 @@ config*.yml
 .env
 .env.*
 *.pem
-# Only the public Nginx certificate at the repository root is distributed.
-!/fullchain.pem
 *.key
 *.crt
 *.cer

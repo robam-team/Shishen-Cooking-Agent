@@ -1,14 +1,12 @@
-# 默认直接使用本文件。需要自定义时复制为 config.yaml。
-api_url: "https://shishen-foodieqa.duckdns.org"
+# 默认读取此文件。若有本地 config.yaml 或指定了 --config，则优先读取相应文件。
+api_url: "https://foodieqa-api-dev.myroki.com/"
 api_token: ""  # 此处保持为空。通过终端输入或设置 SHISHEN_API_TOKEN。
-ca_cert: "./fullchain.pem"  # 仅限 Nginx 公开证书，相对于本配置文件
 data_dir: "./FoodieQA"
 output_dir: "./results"
 
-# 与服务端表单默认值一致
 lang: zh
 template: 0
-workers: 0            # 0 或留空跟随服务默认值，当前支持 1 至 5
+workers: 0
 
-timeout_seconds: 300  # 单次 HTTP 读写超时
-poll_seconds: 5       # 查询任务状态间隔
+timeout_seconds: 300
+poll_seconds: 5

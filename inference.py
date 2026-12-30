@@ -31,7 +31,7 @@ def digest(value):
 def endpoint(cfg):
     url = os.getenv("SHISHEN_API_URL") or cfg.get("api_url")
     if not isinstance(url, str) or not url.strip():
-        raise ValueError("Set api_url in config.yaml or SHISHEN_API_URL")
+        raise ValueError("Set api_url in the selected YAML file or set SHISHEN_API_URL to the service base URL")
     url = url.strip().rstrip("/")
     p = urlsplit(url)
     if (p.scheme not in ("http", "https") or not p.hostname or p.username is not None
@@ -39,14 +39,14 @@ def endpoint(cfg):
             or p.query or p.fragment or p.path.endswith("/v1/answer")):
         raise ValueError(f"Use the server base URL or the full {ROUTE} URL")
     if p.scheme == "http" and p.hostname not in ("localhost", "127.0.0.1", "::1"):
-        raise ValueError("Use HTTPS for the Nginx endpoint. HTTP is allowed only on loopback.")
+        raise ValueError("Use HTTPS for the service endpoint. HTTP is allowed only on loopback.")
     if url.endswith(ROUTE):
         return url
     return url + ("/evaluation-jobs" if url.endswith("/api/v1") else ROUTE)
 
 
 def tls_context(cfg, config_path, url):
-    """Trust only the supplied public PEM for a private deployment."""
+    """Use HTTPX's default HTTPS verification or an explicit CA certificate bundle."""
     if urlsplit(url).scheme == "http":  # local loopback only
         return True
     env_cert = os.getenv("SHISHEN_CA_CERT")
@@ -61,11 +61,11 @@ def tls_context(cfg, config_path, url):
     try:
         pem = path.read_bytes()
         if b"PRIVATE KEY" in pem or b"-----BEGIN CERTIFICATE-----" not in pem:
-            raise ValueError("Use the public fullchain.pem only, never a private key")
+            raise ValueError("Use only the public CA PEM certificate, never a private key")
         return ssl.create_default_context(cadata=pem.decode("ascii"))
     except (OSError, UnicodeDecodeError) as exc:
         raise ValueError(f"Cannot load public TLS certificate {path}. "
-                         "Check ca_cert or update fullchain.pem from the official repository.") from exc
+                         "Check ca_cert or SHISHEN_CA_CERT.") from exc
 
 
 def token_headers(cfg):
@@ -88,7 +88,7 @@ def form_options(cfg):
     if lang not in ("zh", "en") or type(template) is not int or template not in range(4):
         raise ValueError("Use lang zh/en and template 0..3")
     if cfg.get("fuzzy_match"):
-        raise ValueError("This API uses exact matching. Remove fuzzy_match from config.yaml.")
+        raise ValueError("This API uses exact matching. Remove fuzzy_match from the selected YAML file.")
     if workers is None:
         workers = 0
     if type(workers) is not int or not 0 <= workers <= 5:
@@ -187,8 +187,9 @@ def connection_hint(exc, trust_env):
     code = getattr(cause, "winerror", None) or getattr(cause, "errno", None)
     proxy_tip = " Try --check-api --no-proxy to test a direct connection." if trust_env else ""
     if isinstance(cause, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(exc):
-        return ("TLS certificate verification failed. Check fullchain.pem, the exact DNS name "
-                "in api_url, certificate validity and the system clock.")
+        return ("TLS certificate verification failed. Check the exact DNS name in api_url, "
+                "certificate validity, the trusted CA bundle and the system clock. For a company "
+                "private CA, set ca_cert or SHISHEN_CA_CERT to its public PEM.")
     if isinstance(cause, ssl.SSLError) or "[SSL:" in str(exc):
         return "TLS handshake failed. Check the HTTPS port and TLS settings." + proxy_tip
     if isinstance(exc, httpx.ProxyError):
@@ -228,7 +229,7 @@ def request_json(client, method, url, **kwargs):
             raise ValueError(f"HTTP {response.status_code}: {reason}. Update SHISHEN_API_TOKEN "
                              "or api_token and rerun the same command. Keep saved job files.") from None
         if response.is_redirect:
-            raise ValueError("Redirect refused. Set api_url to the final HTTPS endpoint.")
+            raise ValueError("Redirect refused. Set api_url to the final service endpoint.")
         if response.status_code == 407:
             raise ValueError("HTTP 407: proxy authentication required. Check proxy credentials.")
         hints = {400: "check dataset and form options", 404: "check API route or job retention",
@@ -430,8 +431,6 @@ def main():
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")
-    if args.config is None and not Path("config.yaml").exists() and not args.check_only:
-        args.config = Path(__file__).resolve().with_name("config.example.yaml")
     cfg, data, output, tasks = settings(args)
     form = form_options(cfg)
     if args.check_only:
@@ -441,7 +440,7 @@ def main():
         print("Local checks passed. No API requests.")
         return
     url = endpoint(cfg)
-    verify = tls_context(cfg, args.config or Path("config.yaml"), url)
+    verify = tls_context(cfg, args.config, url)
     headers = token_headers(cfg)
     timeout = float(cfg.get("timeout_seconds", 300))
     poll = float(cfg.get("poll_seconds", 5))

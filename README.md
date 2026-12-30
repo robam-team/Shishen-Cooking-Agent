@@ -21,7 +21,7 @@
 
 ## 快速开始
 
-你可以使用本仓库的客户端调用食神 API，并在本地依据 FoodieQA 标准答案计算三类题目的准确率。客户端已预设服务地址并附带公开证书。完成本地数据检查后，可[通过邮件申请限时 Token](#request-token)。
+你可以使用本仓库的客户端调用食神 API，并在本地依据 FoodieQA 标准答案计算三类题目的准确率。完成本地数据检查后，可[通过邮件申请限时 Token](#request-token)。
 
 推荐使用 **Python 3.12**，最低要求为 Python 3.10。所有命令均在仓库根目录运行。Windows、macOS 和 Linux 共用一份 [requirements.txt](requirements.txt)，其中固定了 HTTPX、httpcore 和 PyYAML 的版本。
 
@@ -96,7 +96,7 @@ python inference.py --check-only
 python inference.py --check-api
 ```
 
-此命令用于验证 HTTPS 证书、Token 有效性、支持的题型及服务状态，无需上传数据。客户端不会保存交互输入的 Token，下次运行推理时需再次输入。
+此命令用于验证 HTTPS 连接、Token 有效性、支持的题型及服务状态，无需上传数据。客户端不会保存交互输入的 Token，下次运行推理时需再次输入。
 
 如果遇到 `ConnectError` 或代理连接失败，可以用以下命令测试直连。
 

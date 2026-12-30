@@ -13,17 +13,26 @@ import time
 TASKS = {"sivqa": 256, "mivqa": 403, "textqa": 705}
 
 
+def default_config():
+    """Use a local override first, then the example shipped with the scripts."""
+    for path in (Path("config.yaml"), Path(__file__).resolve().with_name("config.example.yaml")):
+        if path.is_file():
+            return path
+    return None
+
+
 def add_common_args(parser):
     parser.add_argument("--task", choices=["all", *TASKS], default="all", type=str.lower)
-    parser.add_argument("--config", type=Path, help="YAML config (default: ./config.yaml)")
+    parser.add_argument("--config", type=Path, default=default_config(),
+                        help="YAML config (default: ./config.yaml, then bundled config.example.yaml)")
     parser.add_argument("--data-dir", type=Path, help="Directory containing *_tidy.json")
     parser.add_argument("--output-dir", type=Path, help="Local prediction directory")
 
 
 def settings(args):
-    path = args.config or Path("config.yaml")
+    path = args.config
     cfg = {}
-    if args.config or path.exists():
+    if path is not None:
         try:
             import yaml
         except ImportError:
